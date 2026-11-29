@@ -14,6 +14,9 @@
   parametrů i návratové hodnoty, případně docstring.
 - `py.uses`: `any_of` (povinné, seznam konstrukcí z `CONSTRUCTS`) — statická analýza
   (AST), kód se nespouští; projde, když je v kódu alespoň jedna z konstrukcí.
+- `py.imports`: `module` (povinné), `names` (seznam; vyžaduje `from module import …`),
+  `alias` (vyžaduje `import module as alias`, s `names` alias jména: `from m import f as alias`)
+  — statická analýza importů; `import *` kdekoli v souboru kontrolu vždy shodí.
 
 `py.eval` a `py.function` spouští program v podprocesu (`_pyharness.py`) po příkazech
 nejvyšší úrovně: spadne-li výpis, data a funkce jsou k dispozici dál."""
@@ -167,6 +170,8 @@ CONSTRUCTS: dict[str, tuple[str, Callable[[ast.AST], bool]]] = {
                          lambda n: _call_name(n) == "get" and isinstance(n.func, ast.Attribute) and len(n.args) == 2),
     "default-param": ("parametr s výchozí hodnotou `def f(x=…)`",
                       lambda n: isinstance(n, ast.FunctionDef) and bool(n.args.defaults or any(n.args.kw_defaults))),
+    "module-docstring": ("docstring modulu `\"\"\"…\"\"\"` na prvním řádku souboru",
+                         lambda n: isinstance(n, ast.Module) and ast.get_docstring(n) is not None),
     "sort-key": ("`sorted(…, key=…)` nebo `.sort(key=…)`",
                  lambda n: _call_name(n) in ("sorted", "sort") and any(k.arg == "key" for k in n.keywords)),
 }
@@ -186,3 +191,32 @@ def py_uses(ctx: CheckContext, p: dict[str, Any]) -> CheckResult:
     if found:
         return CheckResult(True, details="nalezeno: " + ", ".join(found))
     return CheckResult(False, "V kódu není " + " ani ".join(CONSTRUCTS[n][0] for n in names) + ".")
+
+
+@register("py.imports")
+def py_imports(ctx: CheckContext, p: dict[str, Any]) -> CheckResult:
+    module, names, alias = p.get("module"), p.get("names") or [], p.get("alias")
+    if not module or not isinstance(names, list):
+        return CheckResult(False, "Kontrola nemá zadaný `module` (chyba v checks.json).")
+    try:
+        tree = ast.parse(ctx.raw)
+    except SyntaxError as e:
+        return CheckResult(False, f"Soubor obsahuje syntaktickou chybu (řádek {e.lineno}: {e.msg}), Python ho nespustí.")
+    star = [n for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and any(a.name == "*" for a in n.names)]
+    if star:
+        return CheckResult(False, f"Řádek {star[0].lineno}: `from {star[0].module} import *` nepoužívejte — "
+                                  "importujte modul nebo konkrétní jména.")
+    if names:
+        found = {a.name: a.asname for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)
+                 and n.module == module and not n.level for a in n.names}
+        missing = [x for x in names if x not in found or (alias and found[x] != alias)]
+        want = ", ".join(names) + (f" as {alias}" if alias else "")
+        if missing:
+            return CheckResult(False, f"V souboru není import `from {module} import {want}`.")
+        return CheckResult(True)
+    aliases = [a.asname for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names if a.name == module]
+    if not aliases:
+        return CheckResult(False, f"V souboru není import `import {module}{f' as {alias}' if alias else ''}`.")
+    if alias and alias not in aliases:
+        return CheckResult(False, f"Modul `{module}` je importovaný, ale bez aliasu — použijte `import {module} as {alias}`.")
+    return CheckResult(True)

@@ -141,3 +141,31 @@ def test_signature_named_docstring(repo):
     assert not res.passed and "docstring" in res.reason
     assert "není funkce `zz`" in check(repo, "py.signature", src, name="zz").reason
     assert not check(repo, "py.signature", "def f(:\n").passed
+
+
+def test_uses_module_docstring(repo):
+    assert check(repo, "py.uses", '"""Výpočty cen."""\nx = 1\n', any_of=["module-docstring"]).passed
+    assert not check(repo, "py.uses", "# Výpočty cen\nx = 1\n", any_of=["module-docstring"]).passed
+
+
+@pytest.mark.parametrize("src, params, ok", [
+    ("import math\n", {"module": "math"}, True),
+    ("import math as m\n", {"module": "math"}, True),
+    ("from math import ceil\n", {"module": "math"}, False),
+    ("import statistics as stat\n", {"module": "statistics", "alias": "stat"}, True),
+    ("import statistics\n", {"module": "statistics", "alias": "stat"}, False),
+    ("from random import choice, randint\n", {"module": "random", "names": ["choice"]}, True),
+    ("import random\n", {"module": "random", "names": ["choice"]}, False),
+    ("from math import sqrt as odmocnina\n", {"module": "math", "names": ["sqrt"], "alias": "odmocnina"}, True),
+    ("from math import sqrt\n", {"module": "math", "names": ["sqrt"], "alias": "odmocnina"}, False),
+    ("from obchod.doprava import cenaDopravy\n", {"module": "obchod.doprava", "names": ["cenaDopravy"]}, True),
+    ("import math\nfrom os import *\n", {"module": "math"}, False),
+])
+def test_imports(repo, src, params, ok):
+    assert check(repo, "py.imports", src, **params).passed is ok
+
+
+def test_imports_messages(repo):
+    assert "from os import *" in check(repo, "py.imports", "from os import *\n", module="os").reason
+    assert "`import statistics as stat`" in check(repo, "py.imports", "x = 1\n", module="statistics", alias="stat").reason
+    assert "checks.json" in check(repo, "py.imports", "x = 1\n").reason
