@@ -1,0 +1,412 @@
+{
+  "schema": "oa-autograding/checks/v1",
+  "title": "Cvičení 09: Moduly",
+  "tasks": [
+    {
+      "id": "eshop",
+      "name": "Úkol A – Vlastní modul eshop",
+      "prefix": "A",
+      "file": "eshop.py",
+      "checks": [
+        {
+          "id": "docstring",
+          "description": "Docstring modulu na prvním řádku souboru",
+          "type": "py.uses",
+          "any_of": [
+            "module-docstring"
+          ],
+          "hint": "První řádek souboru je text v trojitých uvozovkách `\"\"\"Popis modulu.\"\"\"`, ne komentář `#` (kapitola Dokumentace modulu)."
+        },
+        {
+          "id": "sazba",
+          "description": "Konstanta `SAZBA_DPH` s hodnotou 0.21",
+          "type": "py.eval",
+          "expr": "SAZBA_DPH",
+          "expected": 0.21,
+          "hint": "Konstanta se píše velkými písmeny na úrovni modulu, mimo funkce: `NAZEV: float = hodnota` (kapitola Vlastní modul)."
+        },
+        {
+          "id": "cena",
+          "description": "`cenaVcetneDph(cena, sazbaDph)` vrátí cenu s DPH zaokrouhlenou na 2 místa; bez sazby použije `SAZBA_DPH`",
+          "type": "py.function",
+          "name": "cenaVcetneDph",
+          "cases": [
+            {
+              "args": [
+                250
+              ],
+              "expected": 302.5
+            },
+            {
+              "args": [
+                250,
+                0.12
+              ],
+              "expected": 280.0
+            },
+            {
+              "args": [
+                99.9
+              ],
+              "expected": 120.88
+            }
+          ],
+          "hint": "Výchozí hodnota parametru může být konstanta modulu: `sazbaDph: float = SAZBA_DPH`; zaokrouhlení `round(x, 2)` (kapitola Vlastní modul)."
+        },
+        {
+          "id": "sklad",
+          "description": "`jeSkladem(pocetKusu)` vrátí `True`, když je počet kusů větší než 0",
+          "type": "py.function",
+          "name": "jeSkladem",
+          "cases": [
+            {
+              "args": [
+                0
+              ],
+              "expected": false
+            },
+            {
+              "args": [
+                3
+              ],
+              "expected": true
+            },
+            {
+              "args": [
+                1
+              ],
+              "expected": true
+            }
+          ],
+          "hint": "Funkce vrací výsledek porovnání, např. `return x > 0` (kapitola Vlastní modul)."
+        },
+        {
+          "id": "prumer",
+          "description": "`prumernaCena(ceny)` vrátí průměr cen ze seznamu",
+          "type": "py.function",
+          "name": "prumernaCena",
+          "cases": [
+            {
+              "args": [
+                [
+                  250,
+                  690,
+                  180
+                ]
+              ],
+              "expected": 373.3333333333333
+            },
+            {
+              "args": [
+                [
+                  100,
+                  200
+                ]
+              ],
+              "expected": 150
+            }
+          ],
+          "hint": "Průměr spočítá funkce `mean` z modulu `statistics` (kapitola Alias - as)."
+        },
+        {
+          "id": "alias",
+          "description": "Modul `statistics` je importovaný s aliasem `stat`",
+          "type": "py.imports",
+          "module": "statistics",
+          "alias": "stat",
+          "hint": "`import modul as zkratka`, volání pak `zkratka.funkce()` (kapitola Alias - as)."
+        },
+        {
+          "id": "anotace",
+          "description": "Všechny funkce mají typové anotace parametrů i návratové hodnoty",
+          "type": "py.signature",
+          "hint": "`def nazev(parametr: float) -> bool:` (kapitola Shrnutí)."
+        },
+        {
+          "id": "main-guard",
+          "description": "`import eshop` nic nevypíše, funkce jsou použitelné z jiného souboru",
+          "type": "run",
+          "cmd": "python -c \"import eshop; print(eshop.cenaVcetneDph(250))\"",
+          "expected": "302.5",
+          "comparison": "exact",
+          "hint": "Zkušební `print` dejte pod `if __name__ == \"__main__\":` (kapitola Kód modulu se spustí při importu)."
+        }
+      ]
+    },
+    {
+      "id": "balicek",
+      "name": "Úkol B – Balíček obchod",
+      "prefix": "B",
+      "file": "obchod/doprava.py",
+      "checks": [
+        {
+          "id": "init",
+          "description": "Složka `obchod` je balíček (obsahuje `__init__.py`)",
+          "type": "file.exists",
+          "file": "obchod/__init__.py",
+          "hint": "Do složky přidejte soubor `__init__.py`, může být prázdný (kapitola Balíček)."
+        },
+        {
+          "id": "doprava",
+          "description": "`cenaDopravy(hmotnost)` vrátí 79 Kč do 2 kg, 129 Kč do 10 kg, jinak 199 Kč",
+          "type": "py.function",
+          "name": "cenaDopravy",
+          "cases": [
+            {
+              "args": [
+                2
+              ],
+              "expected": 79
+            },
+            {
+              "args": [
+                2.1
+              ],
+              "expected": 129
+            },
+            {
+              "args": [
+                10
+              ],
+              "expected": 129
+            },
+            {
+              "args": [
+                15
+              ],
+              "expected": 199
+            },
+            {
+              "args": [
+                0.5
+              ],
+              "expected": 79
+            }
+          ],
+          "hint": "Pozor na hranice: 2 kg stojí ještě 79 Kč, 10 kg ještě 129 Kč — použijte `<=`."
+        }
+      ]
+    },
+    {
+      "id": "logistika",
+      "name": "Úkol C – Standardní knihovna",
+      "prefix": "C",
+      "file": "logistika.py",
+      "checks": [
+        {
+          "id": "krabice",
+          "description": "`pocetKrabic(pocetKusu, kusuVKrabici)` vrátí počet krabic zaokrouhlený nahoru",
+          "type": "py.function",
+          "name": "pocetKrabic",
+          "cases": [
+            {
+              "args": [
+                100,
+                12
+              ],
+              "expected": 9
+            },
+            {
+              "args": [
+                24,
+                12
+              ],
+              "expected": 2
+            },
+            {
+              "args": [
+                0,
+                12
+              ],
+              "expected": 0
+            },
+            {
+              "args": [
+                1,
+                50
+              ],
+              "expected": 1
+            }
+          ],
+          "hint": "Zaokrouhlení nahoru dělá funkce `ceil` z modulu `math` (kapitola Užitečné moduly standardní knihovny)."
+        },
+        {
+          "id": "import-math",
+          "description": "Modul `math` je importovaný příkazem `import math`",
+          "type": "py.imports",
+          "module": "math",
+          "hint": "`import modul`, volání `modul.funkce()` (kapitola Import modulu)."
+        },
+        {
+          "id": "vyherce",
+          "description": "`vylosujVyherce(zakaznici)` vrátí náhodně vybrané jméno ze seznamu",
+          "type": "py.eval",
+          "expr": "sorted({vylosujVyherce(['Novák', 'Svobodová', 'Dvořák']) for _ in range(300)})",
+          "expected": [
+            "Dvořák",
+            "Novák",
+            "Svobodová"
+          ],
+          "hint": "Náhodný prvek seznamu vybere funkce `choice` z modulu `random`; funkce jméno vrací přes `return` (kapitola Užitečné moduly standardní knihovny)."
+        },
+        {
+          "id": "import-random",
+          "description": "Funkce `choice` je importovaná příkazem `from random import choice`",
+          "type": "py.imports",
+          "module": "random",
+          "names": [
+            "choice"
+          ],
+          "hint": "`from modul import jmeno`, volání pak bez prefixu modulu (kapitola Import vybraných jmen - from)."
+        },
+        {
+          "id": "median",
+          "description": "`medianTrzeb(trzby)` vrátí medián tržeb",
+          "type": "py.function",
+          "name": "medianTrzeb",
+          "cases": [
+            {
+              "args": [
+                [
+                  12500,
+                  8900,
+                  15300
+                ]
+              ],
+              "expected": 12500
+            },
+            {
+              "args": [
+                [
+                  100,
+                  200,
+                  300,
+                  400
+                ]
+              ],
+              "expected": 250
+            }
+          ],
+          "hint": "Medián spočítá funkce `median` z modulu `statistics` (kapitola Užitečné moduly standardní knihovny)."
+        },
+        {
+          "id": "import-statistics",
+          "description": "Funkce `median` je importovaná příkazem `from statistics import median`",
+          "type": "py.imports",
+          "module": "statistics",
+          "names": [
+            "median"
+          ],
+          "hint": "`from modul import jmeno` (kapitola Import vybraných jmen - from)."
+        },
+        {
+          "id": "anotace",
+          "description": "Všechny funkce mají typové anotace parametrů i návratové hodnoty",
+          "type": "py.signature",
+          "hint": "`def nazev(seznam: list[str]) -> str:` (kapitola Shrnutí)."
+        },
+        {
+          "id": "nazvy",
+          "description": "V repozitáři není soubor pojmenovaný jako modul standardní knihovny",
+          "type": "file.absent",
+          "paths": [
+            "random.py",
+            "math.py",
+            "statistics.py"
+          ],
+          "points": 0,
+          "hint": "Takový soubor zastíní standardní modul; přejmenujte ho a smažte složku `__pycache__` (kapitola Pozor na název souboru)."
+        }
+      ]
+    },
+    {
+      "id": "hlavni",
+      "name": "Úkol D – Hlavní program",
+      "prefix": "D",
+      "file": "hlavni.py",
+      "checks": [
+        {
+          "id": "import-eshop",
+          "description": "Modul `eshop` je importovaný příkazem `import eshop`",
+          "type": "py.imports",
+          "module": "eshop",
+          "hint": "Vlastní modul se importuje názvem souboru bez `.py` (kapitola Vlastní modul)."
+        },
+        {
+          "id": "from-eshop",
+          "description": "Funkce `jeSkladem` je importovaná příkazem `from eshop import jeSkladem`",
+          "type": "py.imports",
+          "module": "eshop",
+          "names": [
+            "jeSkladem"
+          ],
+          "hint": "`from modul import jmeno` (kapitola Import vybraných jmen - from)."
+        },
+        {
+          "id": "from-balicek",
+          "description": "Funkce `cenaDopravy` je importovaná z balíčku: `from obchod.doprava import cenaDopravy`",
+          "type": "py.imports",
+          "module": "obchod.doprava",
+          "names": [
+            "cenaDopravy"
+          ],
+          "hint": "Modul v balíčku se zapisuje přes tečku `balicek.modul` (kapitola Balíček)."
+        },
+        {
+          "id": "vystup",
+          "description": "Program vypíše přesně pět řádků podle zadání",
+          "type": "run",
+          "cmd": "python hlavni.py",
+          "comparison": "exact",
+          "points": 2,
+          "expected": "Cena trička s DPH: 302.5 Kč\nPrůměrná cena: 373.33 Kč\nMikina skladem: False\nDoprava za 3 kg: 129 Kč\nKrabic pro 100 kusů: 9",
+          "hint": "Hodnoty počítejte voláním funkcí z modulů, průměr zaokrouhlete `round(x, 2)`; f-string `f\"Text: {hodnota} Kč\"`."
+        }
+      ]
+    },
+    {
+      "id": "prostredi-bez-ai",
+      "name": "Prostředí bez AI (nebodováno)",
+      "prefix": "Z",
+      "checks": [
+        {
+          "id": "noai",
+          "description": "V kořeni repozitáře je soubor `.noai`",
+          "type": "file.exists",
+          "file": ".noai",
+          "points": 0,
+          "hint": "Soubor `.noai` je součástí zadání, nemažte ho."
+        },
+        {
+          "id": "vscode-settings",
+          "description": "`.vscode/settings.json` je beze změny",
+          "type": "file.sha256",
+          "file": ".vscode/settings.json",
+          "sha256": "4d1132992b696deeb490f0d54f2ac4fb57b02bfeb65d7894a9b39462a4d07573",
+          "points": 0,
+          "hint": "Nastavení editoru je součástí zadání, neupravujte ho."
+        },
+        {
+          "id": "bez-ai-souboru",
+          "description": "V repozitáři nejsou konfigurační soubory AI asistentů",
+          "type": "file.absent",
+          "points": 0,
+          "paths": [
+            "CLAUDE.md",
+            ".claude",
+            "GEMINI.md",
+            ".gemini",
+            "AGENTS.md",
+            ".cursor",
+            ".cursorrules",
+            ".windsurfrules",
+            ".github/copilot-instructions.md",
+            ".continue",
+            ".clinerules"
+          ],
+          "hint": "Cvičení se vypracovává bez AI asistentů."
+        }
+      ]
+    }
+  ]
+}
