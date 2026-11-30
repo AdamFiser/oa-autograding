@@ -17,5 +17,10 @@ def prumernaCena(ceny: list[float]) -> float:
     return stat.mean(ceny)
 
 
-if __name__ == "__main__":
+def main() -> None:
     print(cenaVcetneDph(250))
+    print(prumernaCena([250, 690, 180]))
+
+
+if __name__ == "__main__":
+    main()

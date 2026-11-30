@@ -144,6 +144,19 @@ def _is_const(node: ast.AST, *types: type) -> bool:
     return isinstance(node, ast.Constant) and type(node.value) in types
 
 
+def _is_main_guard(node: ast.AST) -> bool:
+    """`if __name__ == "__main__":` (v libovolném pořadí operandů), jehož tělo volá `main()`."""
+    if not (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+            and len(node.test.ops) == 1 and isinstance(node.test.ops[0], ast.Eq)):
+        return False
+    sides = [node.test.left, *node.test.comparators]
+    if not (any(isinstance(s, ast.Name) and s.id == "__name__" for s in sides)
+            and any(isinstance(s, ast.Constant) and s.value == "__main__" for s in sides)):
+        return False
+    return any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "main"
+               for stmt in node.body for n in ast.walk(stmt))
+
+
 def _call_name(node: ast.AST) -> str | None:
     if not isinstance(node, ast.Call):
         return None
@@ -172,6 +185,7 @@ CONSTRUCTS: dict[str, tuple[str, Callable[[ast.AST], bool]]] = {
                       lambda n: isinstance(n, ast.FunctionDef) and bool(n.args.defaults or any(n.args.kw_defaults))),
     "module-docstring": ("docstring modulu `\"\"\"…\"\"\"` na prvním řádku souboru",
                          lambda n: isinstance(n, ast.Module) and ast.get_docstring(n) is not None),
+    "main-guard": ("volání `main()` pod `if __name__ == \"__main__\":`", _is_main_guard),
     "sort-key": ("`sorted(…, key=…)` nebo `.sort(key=…)`",
                  lambda n: _call_name(n) in ("sorted", "sort") and any(k.arg == "key" for k in n.keywords)),
 }
