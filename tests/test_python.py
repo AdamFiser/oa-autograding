@@ -148,6 +148,16 @@ def test_uses_module_docstring(repo):
     assert not check(repo, "py.uses", "# Výpočty cen\nx = 1\n", any_of=["module-docstring"]).passed
 
 
+def test_uses_main_guard(repo):
+    ok = 'def main() -> None:\n    pass\n\nif __name__ == "__main__":\n    main()\n'
+    assert check(repo, "py.uses", ok, any_of=["main-guard"]).passed
+    assert check(repo, "py.uses", ok.replace('__name__ == "__main__"', '"__main__" == __name__'),
+                 any_of=["main-guard"]).passed
+    assert not check(repo, "py.uses", ok.replace('"__main__"', '"main"'), any_of=["main-guard"]).passed
+    assert not check(repo, "py.uses", ok.replace("    main()", "    main"), any_of=["main-guard"]).passed
+    assert not check(repo, "py.uses", "def main() -> None:\n    pass\n\nmain()\n", any_of=["main-guard"]).passed
+
+
 @pytest.mark.parametrize("src, params, ok", [
     ("import math\n", {"module": "math"}, True),
     ("import math as m\n", {"module": "math"}, True),

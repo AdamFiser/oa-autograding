@@ -123,13 +123,29 @@
           "hint": "`def nazev(parametr: float) -> bool:` (kapitola Shrnutí)."
         },
         {
-          "id": "main-guard",
+          "id": "import-ticho",
           "description": "`import eshop` nic nevypíše, funkce jsou použitelné z jiného souboru",
           "type": "run",
           "cmd": "python -c \"import eshop; print(eshop.cenaVcetneDph(250))\"",
           "expected": "302.5",
           "comparison": "exact",
-          "hint": "Zkušební `print` dejte pod `if __name__ == \"__main__\":` (kapitola Kód modulu se spustí při importu)."
+          "hint": "Zkušební výpis patří do funkce `main()`, kterou volá `if __name__ == \"__main__\":` (kapitola Kód modulu se spustí při importu)."
+        },
+        {
+          "id": "main",
+          "description": "`eshop.py` má funkci `main() -> None`",
+          "type": "py.signature",
+          "name": "main",
+          "hint": "`def main() -> None:` řídí běh programu: načte vstupy, zavolá ostatní funkce a vypíše výsledek (kapitola Funkce `main()`)."
+        },
+        {
+          "id": "main-guard",
+          "description": "`eshop.py` volá `main()` pod `if __name__ == \"__main__\":`",
+          "type": "py.uses",
+          "any_of": [
+            "main-guard"
+          ],
+          "hint": "Na konec souboru patří `if __name__ == \"__main__\":` a pod ním jediný řádek `main()` (kapitola Kód modulu se spustí při importu)."
         }
       ]
     },
@@ -351,6 +367,22 @@
             "cenaDopravy"
           ],
           "hint": "Modul v balíčku se zapisuje přes tečku `balicek.modul` (kapitola Balíček)."
+        },
+        {
+          "id": "main",
+          "description": "`hlavni.py` má funkci `main() -> None`",
+          "type": "py.signature",
+          "name": "main",
+          "hint": "`def main() -> None:` řídí běh programu: načte vstupy, zavolá ostatní funkce a vypíše výsledek (kapitola Funkce `main()`)."
+        },
+        {
+          "id": "main-guard",
+          "description": "`hlavni.py` volá `main()` pod `if __name__ == \"__main__\":`",
+          "type": "py.uses",
+          "any_of": [
+            "main-guard"
+          ],
+          "hint": "Na konec souboru patří `if __name__ == \"__main__\":` a pod ním jediný řádek `main()` (kapitola Program i modul zároveň)."
         },
         {
           "id": "vystup",
