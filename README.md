@@ -46,7 +46,7 @@ v docstringu modulu `oa_autograding/checks/*.py`.
 ## Lokální ověření
 
 ```bash
-pip install git+https://github.com/adamfiser/oa-autograding@2026.11.6
+pip install git+https://github.com/adamfiser/oa-autograding@2026.12.0
 oa-check check --spec checks.json --repo cesta/k/repu
 ```
 Exit 0 = vše splněno, 1 = něco nesplněno, 2 = neplatný `checks.json`.
@@ -215,6 +215,37 @@ Příklad — `examples/php_08_formulare/checks.json` (šablona
 přes `php.function`, vyhledávání, kontaktní formulář s PRG a CSRF a upload
 fotky přes `php.http`; kostra dá 0 bodů, řešení 34).
 
+### PHP s databází MySQL
+
+Kontroly `php.http` a `php.function` s parametrem `db` dostanou před každým
+spuštěním **čistou databázi**: schéma z repa žáka se nahraje klientem `mysql`
+jako správce serveru (soubor sám databázi smaže a založí, takže každá kontrola
+začíná ze stejných dat). `php.http` navíc zapíše do kopie repa konfiguraci
+aplikace — soubor `config`, který žák v repu nemá (je v `.gitignore`).
+
+```json
+"db": {"schema": "sql/maturita.sql", "database": "maturita", "user": "maturita",
+       "password": "maturita", "config": "includes/db.php"}
+```
+
+| Kde | Parametr | Význam |
+|---|---|---|
+| `php.http` | `db_expect` | po posledním kroku `[{"sql": "SELECT COUNT(*) FROM messages", "expected": [["8"]], "label": "počet dotazů"}]` — řádky jako seznamy textů, `null` = `NULL` |
+| `php.function` | argument `"$db"` / `"$dbconfig"` | nahradí se připojením PDO (výjimky, `FETCH_ASSOC`, bez emulace), resp. polem `['dsn', 'uzivatel', 'heslo']` |
+| `php.function` | vrácené `PDO` / `PDOStatement` | porovná se jako `{"PDO": {"ATTR_ERRMODE", "ATTR_DEFAULT_FETCH_MODE", "ATTR_EMULATE_PREPARES"}}` / `{"PDOStatement": {"queryString", "rowCount"}}` |
+
+Server: proměnné `OA_MYSQL_HOST` (`localhost`), `OA_MYSQL_PORT` (`3306`),
+`OA_MYSQL_USER` (`root`), `OA_MYSQL_PASSWORD` (`root`). Výchozí hodnoty sedí
+na MySQL předinstalovanou na GitHub runneru — tam se vypnutá služba při první
+kontrole spustí sama (`sudo systemctl start mysql.service`). Lokálně je potřeba
+běžící server a proměnné nastavit; testy s databází se bez něj přeskočí.
+
+Příklad — `examples/php_09_databaze/checks.json` (šablona
+`oa-pva4-Syllabus/PHP_09_Databaze`, 23 požadavků; knihovna `databaze.php`
+přes `php.function` s `$db`, témata, vyhledávání přes `LIKE ?`, ukládání
+dotazů ověřené `db_expect`, výpis a stránkování přes `php.http`; kostra dá
+0 bodů, řešení 23).
+
 ### Program v Pythonu: datové typy, funkce, techniky
 
 U Pythonu jde hodnotit víc než výstup. Typy `py.*` (`oa_autograding/checks/python.py`)
@@ -227,7 +258,7 @@ pracují nad souborem z `file`:
 | `py.signature` | statickou analýzou, že funkce `name` (bez něj všechny funkce v souboru, aspoň jedna) mají typové anotace u všech parametrů i návratový typ, případně docstring | `name`, `annotations` (`true`), `docstring` (`false`) |
 | `py.uses` | statickou analýzou (AST), že kód používá aspoň jednu z konstrukcí | `any_of`: `for`, `while`, `def`, `fstring`, `comprehension`, `dict-lookup`, `in-collection`, `dict-get-default`, `default-param`, `sort-key`, `module-docstring`, `main-guard` |
 | `py.imports` | statickou analýzou importů: `import module`, s `alias` `import module as alias`, s `names` `from module import …` (s `alias` i alias jména); `from … import *` kdekoli v souboru kontrolu shodí | `module` (povinné), `names`, `alias` |
-| `file.contains` | že text (bez ohledu na mezery a velikost písmen) je aspoň na `min_count` řádcích — např. komentáře `# OPRAVA:` | `text`, `min_count` |
+| `file.contains` | že text (bez ohledu na mezery a velikost písmen) je aspoň na `min_count` řádcích — např. komentáře `# OPRAVA:`; texty z `absent` nesmí být na žádném řádku | `text`, `min_count`, `absent` |
 
 `py.eval` a `py.function` vykonají program v podprocesu po příkazech nejvyšší
 úrovně: spadne-li výpis nad neopravenými daty, data a funkce se ohodnotí dál

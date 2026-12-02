@@ -40,16 +40,21 @@ def file_no_marker(ctx: CheckContext, params: dict[str, Any]) -> CheckResult:
 
 @register("file.contains")
 def file_contains(ctx: CheckContext, params: dict[str, Any]) -> CheckResult:
-    """Alespoň `min_count` (1) řádků obsahuje `text`; bez ohledu na mezery a velikost písmen."""
+    """Alespoň `min_count` (1) řádků obsahuje `text`; bez ohledu na mezery a velikost písmen.
+    Volitelné `absent` (seznam textů) navíc nesmí být na žádném řádku — třeba volání nahrazené funkce."""
     text = str(params.get("text", ""))
     if not text:
         return CheckResult(False, "Kontrola nemá zadaný `text` (chyba v checks.json).")
     need = int(params.get("min_count", 1))
-    needle = text.replace(" ", "").casefold()
-    count = sum(needle in line.replace(" ", "").casefold() for line in ctx.raw.splitlines())
-    if count >= need:
-        return CheckResult(True)
-    return CheckResult(False, f"`{text}` je v souboru na {count} řádcích, požadováno alespoň {need}.")
+    lines = [line.replace(" ", "").casefold() for line in ctx.raw.splitlines()]
+    count = sum(text.replace(" ", "").casefold() in line for line in lines)
+    if count < need:
+        return CheckResult(False, f"`{text}` je v souboru na {count} řádcích, požadováno alespoň {need}.")
+    for bad in params.get("absent") or []:
+        found = [i + 1 for i, line in enumerate(lines) if str(bad).replace(" ", "").casefold() in line]
+        if found:
+            return CheckResult(False, f"`{bad}` v souboru být nemá, je na řádku {found[0]} (smažte i zakomentovaný starý kód).")
+    return CheckResult(True)
 
 
 @register("file.sha256")
