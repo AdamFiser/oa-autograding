@@ -39,8 +39,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ]);
 
     if ($chyby === []) {
-        proved($db, 'INSERT INTO messages (name, email, type, message) VALUES (?, ?, ?, ?)',
-            [$jmeno, $email, $typ, $zprava]);
+        proved($db, 'INSERT INTO messages (name, email, type, message)
+            VALUES (:jmeno, :email, :typ, :zprava)',
+            ['jmeno' => $jmeno, 'email' => $email, 'typ' => $typ, 'zprava' => $zprava]);
         presmeruj('contact.php?odeslano=1');
     }
 }
