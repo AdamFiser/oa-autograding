@@ -109,6 +109,21 @@ def test_function_markers_and_objects(repo, mysql):
     assert res.passed, res.reason
 
 
+@needs_php
+def test_http_slow_database_start_does_not_eat_timeout(repo, monkeypatch):
+    # na runneru první kontrola čeká na start MySQL; limit kroků se počítá až potom
+    import time
+
+    def slow_prepare(root, spec):
+        time.sleep(1.5)
+        return {"dsn": "mysql:host=localhost;dbname=x", "uzivatel": "u", "heslo": "h"}
+
+    monkeypatch.setattr(_mysql, "prepare", slow_prepare)
+    repo.write("index.php", "<?php $c = require __DIR__ . '/inc/db.php'; echo 'dsn=' . $c['dsn'];")
+    res = http(repo, steps=[{"path": "index.php", "expect": {"contains": ["dsn=mysql:host=localhost"]}}], db=DB, timeout=1)
+    assert res.passed, res.reason
+
+
 def test_diff_finds_first_difference():
     assert _diff({"a": [1, {"b": 2}]}, {"a": [1, {"b": 3}]}) == ("a.1.b", 2, 3)
     assert _diff({"a": 1}, {"a": 1, "b": 2}) == ("b", "(chybí)", 2)
