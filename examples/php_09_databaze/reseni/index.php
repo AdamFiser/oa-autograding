@@ -39,8 +39,9 @@ if ($year !== 0) {
 }
 if ($grades !== []) {
     // IN: každá známka potřebuje vlastní parametr :znamka0, :znamka1, …
+    // array_values(): klíče pole z adresy do názvu parametru (a tím do SQL) nepustíme
     $nazvy = [];
-    foreach ($grades as $i => $znamka) {
+    foreach (array_values($grades) as $i => $znamka) {
         $nazvy[] = ':znamka' . $i;
         $parametry['znamka' . $i] = $znamka;
     }
