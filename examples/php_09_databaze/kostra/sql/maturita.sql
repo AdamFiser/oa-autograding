@@ -1,7 +1,10 @@
 -- Databáze aplikace Maturita (cvičení PHP 09).
 -- Spuštění databázi smaže a založí znovu i s ukázkovými daty.
---   mysql -u root -p < sql/maturita.sql
+--   mysql -u root -p -e "source sql/maturita.sql"
 -- Soubor neměňte, automatická kontrola z něj zakládá svou databázi.
+
+-- Čeština se uloží správně, i když má klient jinou výchozí znakovou sadu.
+SET NAMES utf8mb4;
 
 DROP DATABASE IF EXISTS maturita;
 CREATE DATABASE maturita CHARACTER SET utf8mb4 COLLATE utf8mb4_czech_ci;
