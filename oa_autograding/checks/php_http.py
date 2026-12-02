@@ -129,7 +129,6 @@ def php_http(ctx: CheckContext, p: dict[str, Any]) -> CheckResult:
     php = shutil.which("php")
     if php is None:
         return CheckResult(False, "Na stroji s kontrolou chybí PHP — chyba prostředí, ne vaše; dejte vědět učiteli.")
-    deadline = time.monotonic() + float(p.get("timeout", 20))
     log: list[str] = []
 
     with tempfile.TemporaryDirectory(prefix="oa-http-") as tmp:
@@ -143,6 +142,8 @@ def php_http(ctx: CheckContext, p: dict[str, Any]) -> CheckResult:
                 _mysql.write_config(root, db, _mysql.prepare(root, db))
             except _mysql.DbError as e:
                 return CheckResult(False, str(e))
+        # limit platí pro stránky žáka; start databáze (na runneru i desítky sekund) se nepočítá
+        deadline = time.monotonic() + float(p.get("timeout", 20))
         port = _free_port()
         server_log = open(Path(tmp) / "server.log", "w+b")
         flags = {
