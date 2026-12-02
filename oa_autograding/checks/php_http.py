@@ -1,7 +1,10 @@
 """`php.http`: projde stránky žáka jako prohlížeč přes vestavěný server PHP (`php -S`).
 
 Parametry kontroly: `steps` (povinné), `files` (seznam `{"glob", "min"|"max"}` nad kopií repa
-po posledním kroku), `timeout` (celkový limit, výchozí `20` s).
+po posledním kroku), `timeout` (celkový limit, výchozí `20` s), `db` (čistá databáze MySQL ze schématu
+v repu a zápis konfigurace aplikace, viz `_mysql.py`) a `db_expect` (seznam `{"sql", "expected",
+"label"}`: po posledním kroku se dotaz spustí nad databází a řádky musí přesně odpovídat `expected`,
+seznamu řádků se seznamy hodnot jako textů, `null` = `NULL`).
 
 Krok: `method` (`GET` | `POST`, výchozí `GET`), `path` (cesta k souboru, smí obsahovat `?…`),
 `query` (slovník přidaný do adresy; seznam = opakovaný klíč, pole PHP pište jako `"znamka[]"`),
@@ -33,6 +36,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode
 
+from oa_autograding.checks import _mysql
 from oa_autograding.checks.base import CheckContext, CheckResult, register, strip_html_comments
 
 _CLIP = 2000
@@ -133,6 +137,12 @@ def php_http(ctx: CheckContext, p: dict[str, Any]) -> CheckResult:
         root = Path(tmp) / "repo"
         shutil.copytree(ctx.repo_root, root, ignore=shutil.ignore_patterns(".git"))
         (Path(tmp) / "sess").mkdir()
+        db = p.get("db")
+        if db:
+            try:
+                _mysql.write_config(root, db, _mysql.prepare(root, db))
+            except _mysql.DbError as e:
+                return CheckResult(False, str(e))
         port = _free_port()
         server_log = open(Path(tmp) / "server.log", "w+b")
         flags = {
@@ -154,10 +164,14 @@ def php_http(ctx: CheckContext, p: dict[str, Any]) -> CheckResult:
             result = _run_steps(steps, port, deadline, log, root)
             if result is None:
                 result = _check_files(p.get("files") or [], root)
+            if result.passed and db and p.get("db_expect"):
+                result = _check_db(db, p["db_expect"], log)
         except _StepFailed as e:
             result = CheckResult(False, str(e))
         except ValueError as e:
             result = CheckResult(False, f"Neplatný krok kontroly: {e} (chyba v checks.json).")
+        except _mysql.DbError as e:
+            result = CheckResult(False, str(e))
         except (OSError, http.client.HTTPException) as e:
             result = CheckResult(False, f"Stránka neodpověděla včas nebo spojení spadlo ({type(e).__name__}) — nezacyklil se kód?")
         finally:
@@ -224,4 +238,21 @@ def _check_files(rules: list[dict[str, Any]], root: Path) -> CheckResult:
             return CheckResult(False, f"Ve `{pattern}` je {found} souborů, očekáváno aspoň {rule['min']} — uložil se soubor?")
         if "max" in rule and found > int(rule["max"]):
             return CheckResult(False, f"Ve `{pattern}` je {found} souborů, smí jich být nejvýš {rule['max']}.")
+    return CheckResult(True)
+
+
+def _cells(rows: Any) -> list[list[str | None]]:
+    return [[None if v is None else str(v) for v in row] for row in rows]
+
+
+def _check_db(db: dict[str, Any], rules: list[dict[str, Any]], log: list[str]) -> CheckResult:
+    for rule in rules:
+        sql = str(rule["sql"])
+        got = _mysql.query(db, sql)
+        log.append(f"$ {sql}\n" + "\n".join("\t".join("NULL" if v is None else v for v in row) for row in got))
+        expected = _cells(rule.get("expected", []))
+        if got != expected:
+            what = rule.get("label") or f"`{sql}`"
+            shown = got if len(got) <= 3 else got[:3] + [["…"]]
+            return CheckResult(False, f"V databázi po odeslání nesedí {what}: je tam {shown}, očekáváno {expected}.")
     return CheckResult(True)

@@ -145,3 +145,29 @@ def test_php08_reseni_passes_everything():
     rep = grade(load_spec(PHP08_EX / "checks.json"), PHP08_EX / "reseni")
     assert rep.passed, rep.failed_labels
     assert rep.score == rep.max_score == 34
+
+
+PHP09_EX = Path(__file__).resolve().parents[1] / "examples" / "php_09_databaze"
+
+
+@pytest.fixture(scope="module")
+def mysql_server():
+    from oa_autograding.checks import _mysql
+    try:
+        _mysql._ensure_server()
+    except _mysql.DbError as e:
+        pytest.skip(str(e))
+
+
+@needs_php
+def test_php09_kostra_scores_zero(mysql_server):
+    rep = grade(load_spec(PHP09_EX / "checks.json"), PHP09_EX / "kostra")
+    # Kostra je řešení PHP_08 bez databáze — žádná kontrola nesmí projít.
+    assert rep.score == 0 and rep.max_score == 23
+
+
+@needs_php
+def test_php09_reseni_passes_everything(mysql_server):
+    rep = grade(load_spec(PHP09_EX / "checks.json"), PHP09_EX / "reseni")
+    assert rep.passed, rep.failed_labels
+    assert rep.score == rep.max_score == 23

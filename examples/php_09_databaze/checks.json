@@ -1,0 +1,810 @@
+{
+  "schema": "oa-autograding/checks/v1",
+  "title": "Cvičení 09: PHP - Databáze",
+  "tasks": [
+    {
+      "id": "priprava",
+      "name": "Příprava a knihovna databaze.php (Než začnete, úkol 1)",
+      "prefix": "A",
+      "file": "includes/databaze.php",
+      "checks": [
+        {
+          "id": "meta-author",
+          "description": "Meta author vypisuje vaše jméno z konfigurace",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "index.php",
+              "expect": {
+                "regex": "<meta name=\"author\" content=\"(?!yourName\")[^\"<]*\\S[^\"<]*\">"
+              }
+            }
+          ],
+          "hint": "V `includes/config.php` přepište `yourName` na své jméno (Než začnete)."
+        },
+        {
+          "id": "version",
+          "description": "Patička ukazuje verzi `1.6`",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "index.php",
+              "expect": {
+                "contains": [
+                  "Maturita v1.6"
+                ]
+              }
+            }
+          ],
+          "hint": "V `includes/config.php` nastavte `'version' => '1.6'` (Než začnete)."
+        },
+        {
+          "id": "pripoj",
+          "description": "`pripojDatabazi(array $config): PDO` zapne výjimky, `FETCH_ASSOC` a vypne emulaci",
+          "type": "php.function",
+          "name": "pripojDatabazi",
+          "typed": true,
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "cases": [
+            {
+              "args": [
+                "$dbconfig"
+              ],
+              "expected": {
+                "PDO": {
+                  "ATTR_ERRMODE": "ERRMODE_EXCEPTION",
+                  "ATTR_DEFAULT_FETCH_MODE": "FETCH_ASSOC",
+                  "ATTR_EMULATE_PREPARES": false
+                }
+              }
+            }
+          ],
+          "hint": "Čtvrtý argument `new PDO(...)` je pole voleb `PDO::ATTR_ERRMODE`, `PDO::ATTR_DEFAULT_FETCH_MODE` a `PDO::ATTR_EMULATE_PREPARES` (kapitola Připojení přes PDO)."
+        },
+        {
+          "id": "proved",
+          "description": "`proved(PDO $db, string $sql, array $parametry = []): PDOStatement` připraví a provede dotaz",
+          "type": "php.function",
+          "name": "proved",
+          "typed": true,
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "cases": [
+            {
+              "args": [
+                "$db",
+                "SELECT title FROM topics WHERE year = ?",
+                [
+                  2023
+                ]
+              ],
+              "expected": {
+                "PDOStatement": {
+                  "queryString": "SELECT title FROM topics WHERE year = ?",
+                  "rowCount": 2
+                }
+              }
+            }
+          ],
+          "hint": "Uvnitř `$db->prepare($sql)`, pak `execute($parametry)` a vraťte objekt dotazu (kapitola Knihovna: čtení dat)."
+        },
+        {
+          "id": "vyber-radky",
+          "description": "`vyberRadky(...): array` vrací všechny řádky, `[]` když nic",
+          "type": "php.function",
+          "name": "vyberRadky",
+          "typed": true,
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "cases": [
+            {
+              "args": [
+                "$db",
+                "SELECT title FROM topics WHERE year = ? ORDER BY id",
+                [
+                  2023
+                ]
+              ],
+              "expected": [
+                {
+                  "title": "Rezervační systém pro autoškolu"
+                },
+                {
+                  "title": "Online objednávky školní jídelny"
+                }
+              ]
+            },
+            {
+              "args": [
+                "$db",
+                "SELECT title FROM topics WHERE year = ?",
+                [
+                  2030
+                ]
+              ],
+              "expected": []
+            }
+          ],
+          "hint": "Vraťte `proved(...)->fetchAll()` (kapitola Výsledek dotazu)."
+        },
+        {
+          "id": "vyber-radek",
+          "description": "`vyberRadek(...): ?array` vrací jeden řádek, `null` když nic",
+          "type": "php.function",
+          "name": "vyberRadek",
+          "typed": true,
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "cases": [
+            {
+              "args": [
+                "$db",
+                "SELECT title, year, grade FROM topics WHERE id = ?",
+                [
+                  3
+                ]
+              ],
+              "expected": {
+                "title": "Evidence výpůjček ve školní knihovně",
+                "year": 2025,
+                "grade": 1
+              }
+            },
+            {
+              "args": [
+                "$db",
+                "SELECT title FROM topics WHERE id = ?",
+                [
+                  999
+                ]
+              ],
+              "expected": null
+            }
+          ],
+          "hint": "`fetch()` vrací `false`, když řádek není; převeďte ho na `null` (kapitola Knihovna: čtení dat)."
+        },
+        {
+          "id": "vyber-hodnotu",
+          "description": "`vyberHodnotu(...): mixed` vrací první sloupec, `false` když nic",
+          "type": "php.function",
+          "name": "vyberHodnotu",
+          "typed": true,
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "cases": [
+            {
+              "args": [
+                "$db",
+                "SELECT COUNT(*) FROM topics"
+              ],
+              "expected": 9
+            },
+            {
+              "args": [
+                "$db",
+                "SELECT title FROM topics WHERE id = ?",
+                [
+                  999
+                ]
+              ],
+              "expected": false
+            }
+          ],
+          "hint": "Vraťte `proved(...)->fetchColumn()` (kapitola Výsledek dotazu)."
+        }
+      ]
+    },
+    {
+      "id": "temata",
+      "name": "Historická témata z databáze (úkol 2)",
+      "prefix": "B",
+      "file": "index.php",
+      "checks": [
+        {
+          "id": "seznam",
+          "description": "Přehled ukazuje všech 9 témat z databáze včetně nového",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "index.php",
+              "expect": {
+                "contains": [
+                  "Nalezeno: 9",
+                  "Mobilní aplikace pro školní jídelníček"
+                ],
+                "no_warnings": true
+              }
+            }
+          ],
+          "hint": "Pole `$topics` nahraďte voláním `vyberRadky()` nad tabulkou `topics`; nové téma je jen v databázi (úkol 2)."
+        },
+        {
+          "id": "statistiky",
+          "description": "Statistiky počítají i nové téma (průměrná známka 2.33)",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "index.php",
+              "expect": {
+                "regex": ">\\s*2\\.33\\s*<"
+              }
+            }
+          ],
+          "hint": "Statistiky počítejte z témat načtených z databáze, ne z pole v kódu (úkol 2)."
+        }
+      ]
+    },
+    {
+      "id": "hledani",
+      "name": "Vyhledávání v SQL (úkol 3)",
+      "prefix": "C",
+      "file": "index.php",
+      "checks": [
+        {
+          "id": "hledat",
+          "description": "`index.php?hledat=škol` ukazuje `Nalezeno: 6`",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "index.php",
+              "query": {
+                "hledat": "škol"
+              },
+              "expect": {
+                "contains": [
+                  "Nalezeno: 6"
+                ]
+              }
+            }
+          ],
+          "hint": "Podmínka `WHERE title LIKE ?` s hodnotou `'%' . $search . '%'` (kapitola Celý příklad: hledání uživatelů)."
+        },
+        {
+          "id": "hledat-rok",
+          "description": "`index.php?hledat=ŠKOL&rok=2025` ukazuje `Nalezeno: 2`",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "index.php",
+              "query": {
+                "hledat": "ŠKOL",
+                "rok": "2025"
+              },
+              "expect": {
+                "contains": [
+                  "Nalezeno: 2",
+                  "Mobilní aplikace pro školní jídelníček"
+                ]
+              }
+            }
+          ],
+          "hint": "Je-li vybraný rok, přidejte do SQL `AND year = ?` a rok do pole parametrů (úkol 3)."
+        },
+        {
+          "id": "injection",
+          "description": "Hledání `' OR '1'='1` nic nenajde a nezpůsobí chybu, běžné hledání funguje dál",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "index.php",
+              "query": {
+                "hledat": "' OR '1'='1"
+              },
+              "label": "hledání `' OR '1'='1`",
+              "expect": {
+                "contains": [
+                  "Nalezeno: 0"
+                ],
+                "no_warnings": true
+              }
+            },
+            {
+              "path": "index.php",
+              "query": {
+                "hledat": "škol"
+              },
+              "label": "hledání `škol`",
+              "expect": {
+                "contains": [
+                  "Nalezeno: 6"
+                ]
+              }
+            }
+          ],
+          "hint": "Hledaný text předejte jako parametr `?`, nikdy ho nevlepujte do SQL (kapitola Řešení: připravený dotaz)."
+        },
+        {
+          "id": "like",
+          "description": "`index.php` hledá v databázi přes `LIKE` a nevolá `filterTopics()`",
+          "type": "file.contains",
+          "text": "LIKE",
+          "absent": [
+            "filterTopics("
+          ],
+          "hint": "Filtrování dělá databáze v SQL dotazu; volání `filterTopics()` z `index.php` odstraňte (úkol 3)."
+        }
+      ]
+    },
+    {
+      "id": "ulozeni",
+      "name": "Kontaktní formulář ukládá dotaz (úkol 4)",
+      "prefix": "D",
+      "file": "contact.php",
+      "checks": [
+        {
+          "id": "insert",
+          "description": "Platný formulář uloží dotaz do `messages` beze změny textu a přesměruje",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "contact.php"
+            },
+            {
+              "method": "POST",
+              "path": "contact.php",
+              "form": {
+                "jmeno": "Jan O'Brien",
+                "email": "jan@skola.cz",
+                "typ": "konzultace",
+                "zprava": "Mám dotaz <b>k tématu</b> & termínu"
+              },
+              "csrf": "csrfToken",
+              "label": "odeslání platného formuláře",
+              "expect": {
+                "status": 303,
+                "location": "contact.php?odeslano=1"
+              }
+            }
+          ],
+          "db_expect": [
+            {
+              "sql": "SELECT name, email, type, message FROM messages ORDER BY id DESC LIMIT 1",
+              "expected": [
+                [
+                  "Jan O'Brien",
+                  "jan@skola.cz",
+                  "konzultace",
+                  "Mám dotaz <b>k tématu</b> & termínu"
+                ]
+              ],
+              "label": "poslední řádek tabulky `messages`"
+            }
+          ],
+          "hint": "Před `presmeruj()` zavolejte `proved()` s `INSERT INTO messages (name, email, type, message) VALUES (?, ?, ?, ?)`; hodnoty neupravujte ani neescapujte (kapitola Ověřit, neupravovat)."
+        },
+        {
+          "id": "chyby",
+          "description": "Formulář s chybou nic neuloží",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "contact.php"
+            },
+            {
+              "method": "POST",
+              "path": "contact.php",
+              "form": {
+                "jmeno": "",
+                "email": "spatny",
+                "zprava": ""
+              },
+              "csrf": "csrfToken",
+              "label": "odeslání prázdného formuláře",
+              "expect": {
+                "status": 200,
+                "contains": [
+                  "Vyplňte pole jméno."
+                ]
+              }
+            },
+            {
+              "method": "POST",
+              "path": "contact.php",
+              "form": {
+                "jmeno": "Jan O'Brien",
+                "email": "jan@skola.cz",
+                "typ": "konzultace",
+                "zprava": "Mám dotaz <b>k tématu</b> & termínu"
+              },
+              "csrf": "csrfToken",
+              "label": "odeslání platného formuláře",
+              "expect": {
+                "status": 303
+              }
+            }
+          ],
+          "db_expect": [
+            {
+              "sql": "SELECT COUNT(*) FROM messages",
+              "expected": [
+                [
+                  "8"
+                ]
+              ],
+              "label": "počet řádků v `messages` (7 ukázkových + 1 platný dotaz)"
+            }
+          ],
+          "hint": "Ukládejte až uvnitř `if ($chyby === [])`, těsně před přesměrováním (úkol 4)."
+        },
+        {
+          "id": "csrf",
+          "description": "Odeslání bez CSRF tokenu skončí kódem 403 a nic neuloží",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "method": "POST",
+              "path": "contact.php",
+              "form": {
+                "jmeno": "Jan O'Brien",
+                "email": "jan@skola.cz",
+                "typ": "konzultace",
+                "zprava": "Mám dotaz <b>k tématu</b> & termínu"
+              },
+              "label": "odeslání bez tokenu",
+              "expect": {
+                "status": 403
+              }
+            },
+            {
+              "path": "contact.php"
+            },
+            {
+              "method": "POST",
+              "path": "contact.php",
+              "form": {
+                "jmeno": "Jan O'Brien",
+                "email": "jan@skola.cz",
+                "typ": "konzultace",
+                "zprava": "Mám dotaz <b>k tématu</b> & termínu"
+              },
+              "csrf": "csrfToken",
+              "label": "odeslání s tokenem",
+              "expect": {
+                "status": 303
+              }
+            }
+          ],
+          "db_expect": [
+            {
+              "sql": "SELECT COUNT(*) FROM messages",
+              "expected": [
+                [
+                  "8"
+                ]
+              ],
+              "label": "počet řádků v `messages` (7 ukázkových + 1 platný dotaz)"
+            }
+          ],
+          "hint": "Kontrola tokenu zůstává úplně na začátku zpracování, ukládá se až po ní (úkol 4)."
+        }
+      ]
+    },
+    {
+      "id": "dotazy",
+      "name": "Stránka Dotazy (úkol 5)",
+      "prefix": "E",
+      "file": "dotazy.php",
+      "checks": [
+        {
+          "id": "vypis",
+          "description": "`dotazy.php` ukazuje `Celkem dotazů: 7` a dotazy od nejnovějšího",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "dotazy.php",
+              "expect": {
+                "contains": [
+                  "Celkem dotazů: 7"
+                ],
+                "regex": "Petra Svobodová[\\s\\S]*Jakub Černý[\\s\\S]*Adéla Kučerová",
+                "no_warnings": true
+              }
+            }
+          ],
+          "hint": "Počet přes `vyberHodnotu()` s `COUNT(*)`, dotazy přes `vyberRadky()` s `ORDER BY created_at DESC` (kapitola Výpis do stránky)."
+        },
+        {
+          "id": "escape",
+          "description": "`dotazy.php` vypíše `<script>` ze zprávy jako text",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "dotazy.php",
+              "expect": {
+                "contains": [
+                  "&lt;script&gt;alert("
+                ],
+                "not_contains": [
+                  "<script>alert("
+                ]
+              }
+            }
+          ],
+          "hint": "Vše z databáze, co zadal uživatel, vypisujte přes `escapuj()` (kapitola Výpis do stránky)."
+        },
+        {
+          "id": "novy",
+          "description": "Dotaz odeslaný z kontaktu se v `dotazy.php` ukáže jako první",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "contact.php"
+            },
+            {
+              "method": "POST",
+              "path": "contact.php",
+              "form": {
+                "jmeno": "Marie Testová",
+                "email": "marie@skola.cz",
+                "typ": "tema",
+                "zprava": "Nový dotaz z formuláře"
+              },
+              "csrf": "csrfToken",
+              "label": "odeslání dotazu",
+              "expect": {
+                "status": 303
+              }
+            },
+            {
+              "path": "dotazy.php",
+              "label": "stránka Dotazy po odeslání",
+              "expect": {
+                "contains": [
+                  "Celkem dotazů: 8"
+                ],
+                "regex": "Marie Testová[\\s\\S]*Petra Svobodová"
+              }
+            }
+          ],
+          "hint": "Nový dotaz má nejnovější `created_at`, při řazení `DESC` je první (úkol 5)."
+        }
+      ]
+    },
+    {
+      "id": "konzultace",
+      "name": "Konzultace z databáze (úkol 6)",
+      "prefix": "F",
+      "file": "aboutme.php",
+      "checks": [
+        {
+          "id": "seznam",
+          "description": "Profil ukazuje i konzultaci `3. 12. 2026 – Testování aplikace` z databáze",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "aboutme.php",
+              "expect": {
+                "contains": [
+                  "3. 12. 2026 – Testování aplikace (naplánována)",
+                  "Nejbližší konzultace: 5. 11. 2026 – Návrh databáze"
+                ],
+                "no_warnings": true
+              }
+            }
+          ],
+          "hint": "Datum převeďte v SQL přes `DATE_FORMAT(date, '%e. %c. %Y')` a řaďte podle `consultations.date` (úkol 6)."
+        }
+      ]
+    },
+    {
+      "id": "strankovani",
+      "name": "Bonus: stránkování dotazů (úkol 7)",
+      "prefix": "G",
+      "file": "dotazy.php",
+      "checks": [
+        {
+          "id": "prvni",
+          "description": "`dotazy.php` ukazuje 5 nejnovějších dotazů a odkaz na další stranu",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "dotazy.php",
+              "expect": {
+                "contains": [
+                  "Adéla Kučerová",
+                  "dotazy.php?strana=2",
+                  "Další strana"
+                ],
+                "not_contains": [
+                  "Vojtěch Dvořák"
+                ]
+              }
+            }
+          ],
+          "hint": "`LIMIT ? OFFSET ?` s parametry `[5, ($strana - 1) * 5]` (kapitola Celý příklad: hledání uživatelů)."
+        },
+        {
+          "id": "druha",
+          "description": "`dotazy.php?strana=2` ukazuje zbylé 2 dotazy",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "dotazy.php",
+              "query": {
+                "strana": "2"
+              },
+              "expect": {
+                "contains": [
+                  "Vojtěch Dvořák",
+                  "Kristýna Veselá"
+                ],
+                "not_contains": [
+                  "Petra Svobodová"
+                ]
+              }
+            }
+          ],
+          "hint": "Číslo strany načtěte přes `nactiCislo($_GET, 'strana', 1, 1000) ?? 1` (úkol 7)."
+        },
+        {
+          "id": "neplatna",
+          "description": "`dotazy.php?strana=abc` ukáže první stranu bez varování",
+          "type": "php.http",
+          "db": {
+            "schema": "sql/maturita.sql",
+            "database": "maturita",
+            "user": "maturita",
+            "password": "maturita",
+            "config": "includes/db.php"
+          },
+          "steps": [
+            {
+              "path": "dotazy.php",
+              "query": {
+                "strana": "abc"
+              },
+              "expect": {
+                "contains": [
+                  "Petra Svobodová"
+                ],
+                "not_contains": [
+                  "Vojtěch Dvořák"
+                ],
+                "no_warnings": true
+              }
+            }
+          ],
+          "hint": "Neplatné číslo strany vrátí `nactiCislo()` jako `null`, použijte stranu 1 (úkol 7)."
+        }
+      ]
+    }
+  ]
+}
