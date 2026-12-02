@@ -31,15 +31,20 @@ $averageGrade = calculateAverageGrade($topics);
 $search = nactiText($_GET, 'hledat');
 $year = (int) (nactiVolbu($_GET, 'rok', ['2023', '2024', '2025']) ?? 0);
 $grades = nactiVolby($_GET, 'znamka', ['1', '2', '3', '4', '5']);
-$sql = 'SELECT title, author, year, grade FROM topics WHERE title LIKE ?';
-$parametry = ['%' . $search . '%'];
+$sql = 'SELECT title, author, year, grade FROM topics WHERE title LIKE :hledat';
+$parametry = ['hledat' => '%' . $search . '%'];
 if ($year !== 0) {
-    $sql .= ' AND year = ?';
-    $parametry[] = $year;
+    $sql .= ' AND year = :rok';
+    $parametry['rok'] = $year;
 }
 if ($grades !== []) {
-    $sql .= ' AND grade IN (' . implode(', ', array_fill(0, count($grades), '?')) . ')';
-    $parametry = array_merge($parametry, $grades);
+    // IN: každá známka potřebuje vlastní parametr :znamka0, :znamka1, …
+    $nazvy = [];
+    foreach ($grades as $i => $znamka) {
+        $nazvy[] = ':znamka' . $i;
+        $parametry['znamka' . $i] = $znamka;
+    }
+    $sql .= ' AND grade IN (' . implode(', ', $nazvy) . ')';
 }
 $foundTopics = vyberRadky($db, $sql . ' ORDER BY id', $parametry);
 

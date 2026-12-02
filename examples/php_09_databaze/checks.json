@@ -98,14 +98,14 @@
             {
               "args": [
                 "$db",
-                "SELECT title FROM topics WHERE year = ?",
-                [
-                  2023
-                ]
+                "SELECT title FROM topics WHERE year = :rok",
+                {
+                  "rok": 2023
+                }
               ],
               "expected": {
                 "PDOStatement": {
-                  "queryString": "SELECT title FROM topics WHERE year = ?",
+                  "queryString": "SELECT title FROM topics WHERE year = :rok",
                   "rowCount": 2
                 }
               }
@@ -130,10 +130,10 @@
             {
               "args": [
                 "$db",
-                "SELECT title FROM topics WHERE year = ? ORDER BY id",
-                [
-                  2023
-                ]
+                "SELECT title FROM topics WHERE year = :rok ORDER BY id",
+                {
+                  "rok": 2023
+                }
               ],
               "expected": [
                 {
@@ -147,10 +147,10 @@
             {
               "args": [
                 "$db",
-                "SELECT title FROM topics WHERE year = ?",
-                [
-                  2030
-                ]
+                "SELECT title FROM topics WHERE year = :rok",
+                {
+                  "rok": 2030
+                }
               ],
               "expected": []
             }
@@ -174,10 +174,10 @@
             {
               "args": [
                 "$db",
-                "SELECT title, year, grade FROM topics WHERE id = ?",
-                [
-                  3
-                ]
+                "SELECT title, year, grade FROM topics WHERE id = :id",
+                {
+                  "id": 3
+                }
               ],
               "expected": {
                 "title": "Evidence výpůjček ve školní knihovně",
@@ -188,10 +188,10 @@
             {
               "args": [
                 "$db",
-                "SELECT title FROM topics WHERE id = ?",
-                [
-                  999
-                ]
+                "SELECT title FROM topics WHERE id = :id",
+                {
+                  "id": 999
+                }
               ],
               "expected": null
             }
@@ -222,10 +222,10 @@
             {
               "args": [
                 "$db",
-                "SELECT title FROM topics WHERE id = ?",
-                [
-                  999
-                ]
+                "SELECT title FROM topics WHERE id = :id",
+                {
+                  "id": 999
+                }
               ],
               "expected": false
             }
@@ -318,7 +318,7 @@
               }
             }
           ],
-          "hint": "Podmínka `WHERE title LIKE ?` s hodnotou `'%' . $search . '%'` (kapitola Celý příklad: hledání uživatelů)."
+          "hint": "Podmínka `WHERE title LIKE :hledat` s hodnotou `'hledat' => '%' . $search . '%'` (kapitola Celý příklad: hledání uživatelů)."
         },
         {
           "id": "hledat-rok",
@@ -346,7 +346,7 @@
               }
             }
           ],
-          "hint": "Je-li vybraný rok, přidejte do SQL `AND year = ?` a rok do pole parametrů (úkol 3)."
+          "hint": "Je-li vybraný rok, přidejte do SQL `AND year = :rok` a do pole `$parametry['rok'] = $year` (úkol 3)."
         },
         {
           "id": "injection",
@@ -386,7 +386,7 @@
               }
             }
           ],
-          "hint": "Hledaný text předejte jako parametr `?`, nikdy ho nevlepujte do SQL (kapitola Řešení: připravený dotaz)."
+          "hint": "Hledaný text předejte jako parametr `:hledat`, nikdy ho nevlepujte do SQL (kapitola Řešení: připravený dotaz)."
         },
         {
           "id": "like",
@@ -452,7 +452,7 @@
               "label": "poslední řádek tabulky `messages`"
             }
           ],
-          "hint": "Před `presmeruj()` zavolejte `proved()` s `INSERT INTO messages (name, email, type, message) VALUES (?, ?, ?, ?)`; hodnoty neupravujte ani neescapujte (kapitola Ověřit, neupravovat)."
+          "hint": "Před `presmeruj()` zavolejte `proved()` s `INSERT INTO messages (name, email, type, message) VALUES (:jmeno, :email, :typ, :zprava)`; hodnoty neupravujte ani neescapujte (kapitola Ověřit, neupravovat)."
         },
         {
           "id": "chyby",
@@ -742,7 +742,7 @@
               }
             }
           ],
-          "hint": "`LIMIT ? OFFSET ?` s parametry `[5, ($strana - 1) * 5]` (kapitola Celý příklad: hledání uživatelů)."
+          "hint": "`LIMIT :limit OFFSET :offset` s parametry `['limit' => 5, 'offset' => ($strana - 1) * 5]` (kapitola Celý příklad: hledání uživatelů)."
         },
         {
           "id": "druha",

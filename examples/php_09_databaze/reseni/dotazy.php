@@ -23,8 +23,8 @@ $strana = nactiCislo($_GET, 'strana', 1, 1000) ?? 1;
 $pocet = vyberHodnotu($db, 'SELECT COUNT(*) FROM messages');
 $dotazy = vyberRadky($db,
     "SELECT name, email, type, message, DATE_FORMAT(created_at, '%e. %c. %Y %H:%i') AS created
-     FROM messages ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
-    [$naStranu, ($strana - 1) * $naStranu]
+     FROM messages ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset",
+    ['limit' => $naStranu, 'offset' => ($strana - 1) * $naStranu]
 );
 
 include __DIR__ . '/templates/header.php';
