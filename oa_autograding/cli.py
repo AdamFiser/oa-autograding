@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,7 +12,7 @@ from oa_autograding.checks.base import registered_types
 from oa_autograding.grade import grade
 from oa_autograding.render import GradeEnv, render_release_body
 from oa_autograding.result import build_result
-from oa_autograding.spec import SpecError, load_spec
+from oa_autograding.spec import SpecError, VariantError, load_spec, resolve_variant
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -25,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
     chk.add_argument("--spec", required=True, type=Path, help="cesta ke checks.json")
     chk.add_argument("--repo", default=Path("."), type=Path, help="kořen hodnoceného repozitáře (výchozí .)")
     chk.add_argument("--json", action="store_true", help="vypsat result.json místo textu")
+    chk.add_argument("--variant", help="hodnotit tuto variantu (přebije OA_VARIANT a název repa)")
+    chk.add_argument("--repo-name", help="název repa pro výběr varianty (místo GITHUB_REPOSITORY)")
     sub.add_parser("types", help="Vypíše registrované typy kontrol.")
     args = parser.parse_args(argv)
 
@@ -37,7 +40,12 @@ def main(argv: list[str] | None = None) -> int:
     except SpecError as e:
         print(f"oa-check: neplatný checks.json — {e}", file=sys.stderr)
         return 2
-    report = grade(spec, args.repo)
+    try:
+        variant = resolve_variant(spec, os.environ, args.variant, args.repo_name)
+    except VariantError as e:
+        print(f"oa-check: {e}", file=sys.stderr)
+        return 2
+    report = grade(spec, args.repo, variant)
     now = datetime.now(timezone.utc)
     if args.json:
         print(json.dumps(build_result(report, {}, now), ensure_ascii=False, indent=2))

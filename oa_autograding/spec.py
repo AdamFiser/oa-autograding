@@ -1,10 +1,11 @@
 """Načtení a validace checks.json (schema oa-autograding/checks/v1)."""
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from oa_autograding import checks as _checks  # noqa: F401  (import registruje typy kontrol)
 from oa_autograding.checks.base import is_registered
@@ -15,6 +16,10 @@ _CHECK_KEYS = {"id", "description", "type", "points", "hint", "docs", "file"}
 
 class SpecError(ValueError):
     """Neplatný checks.json — zpráva říká, kde je problém."""
+
+
+class VariantError(ValueError):
+    """Variantu žáka nejde určit (chyba prostředí, ne řešení)."""
 
 
 @dataclass(frozen=True)
@@ -37,6 +42,7 @@ class Task:
     prefix: str | None
     file: str | None
     checks: tuple[Check, ...]
+    variant: str | None = None
 
     @property
     def max_points(self) -> int:
@@ -44,10 +50,21 @@ class Task:
 
 
 @dataclass(frozen=True)
+class Variants:
+    ids: tuple[str, ...]
+    salt: str
+
+    def pick(self, repo: str) -> str:
+        """Stejný výpočet jako `varianta.py` v šabloně žáka — neměnit."""
+        return self.ids[int(hashlib.sha256((self.salt + repo.lower()).encode()).hexdigest(), 16) % len(self.ids)]
+
+
+@dataclass(frozen=True)
 class Spec:
     title: str
     docs: str | None
     tasks: tuple[Task, ...]
+    variants: Variants | None = None
 
     @property
     def max_points(self) -> int:
@@ -76,9 +93,44 @@ def parse_spec(data: Any) -> Spec:
     tasks_raw = data.get("tasks")
     if not isinstance(tasks_raw, list) or not tasks_raw:
         raise SpecError("tasks musí být neprázdný seznam")
-    tasks = tuple(_parse_task(t, i) for i, t in enumerate(tasks_raw))
+    variants = _parse_variants(data.get("variants"))
+    tasks = tuple(_parse_task(t, i, variants) for i, t in enumerate(tasks_raw))
     _no_duplicates([t.id for t in tasks], "tasks[].id")
-    return Spec(title=title, docs=docs, tasks=tasks)
+    return Spec(title=title, docs=docs, tasks=tasks, variants=variants)
+
+
+def resolve_variant(spec: Spec, env: Mapping[str, str], variant: str | None = None,
+                    repo_name: str | None = None) -> str | None:
+    """Varianta žáka: `variant` (--variant) > `repo_name` (--repo-name) > OA_VARIANT > GITHUB_REPOSITORY.
+    Bez `variants` v checks.json vrací None."""
+    if spec.variants is None:
+        return None
+    ids = spec.variants.ids
+    if variant is None and repo_name is None:
+        variant = env.get("OA_VARIANT") or None
+    if variant is not None:
+        if variant not in ids:
+            raise VariantError(f"varianta {variant!r} v checks.json není (platné: {', '.join(ids)})")
+        return variant
+    repo = (repo_name or env.get("GITHUB_REPOSITORY") or "").strip().rsplit("/", 1)[-1]
+    if not repo:
+        raise VariantError("nejde určit variantu — chybí název repozitáře (GITHUB_REPOSITORY). "
+                           "Lokálně použijte --repo-name NAZEV nebo --variant X.")
+    return spec.variants.pick(repo)
+
+
+def _parse_variants(raw: Any) -> Variants | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise SpecError("variants: musí být objekt s ids a salt")
+    ids = raw.get("ids")
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i.strip() for i in ids):
+        raise SpecError("variants.ids: musí být neprázdný seznam neprázdných řetězců")
+    _no_duplicates(ids, "variants.ids")
+    if not isinstance(raw.get("salt"), str):
+        raise SpecError("variants.salt: povinný řetězec")
+    return Variants(ids=tuple(ids), salt=raw["salt"])
 
 
 def resolve_docs(spec: Spec, check: Check) -> str | None:
@@ -93,11 +145,17 @@ def resolve_docs(spec: Spec, check: Check) -> str | None:
     return spec.docs.rstrip("/") + "/" + check.docs.lstrip("/")
 
 
-def _parse_task(raw: Any, idx: int) -> Task:
+def _parse_task(raw: Any, idx: int, variants: Variants | None) -> Task:
     where = f"tasks[{idx}]"
     if not isinstance(raw, dict):
         raise SpecError(f"{where}: musí být objekt")
     prefix = _opt_str(raw, "prefix", where)
+    variant = _opt_str(raw, "variant", where)
+    if variant is not None:
+        if variants is None:
+            raise SpecError(f"{where}.variant: blok s variantou vyžaduje v kořeni variants")
+        if variant not in variants.ids:
+            raise SpecError(f"{where}.variant: {variant!r} není ve variants.ids")
     checks_raw = raw.get("checks")
     if not isinstance(checks_raw, list) or not checks_raw:
         raise SpecError(f"{where}.checks musí být neprázdný seznam")
@@ -111,6 +169,7 @@ def _parse_task(raw: Any, idx: int) -> Task:
         prefix=prefix,
         file=_opt_str(raw, "file", where),
         checks=checks,
+        variant=variant,
     )
 
 

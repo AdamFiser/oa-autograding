@@ -78,7 +78,8 @@ def _details_block(report: GradeReport) -> list[str]:
 
 
 def render_release_body(report: GradeReport, env: GradeEnv) -> str:
-    lines = [f"**Automatická kontrola: {report.score} z {report.max_score} {of_word(report.max_score)}**", ""]
+    lines = [f"Varianta: {report.variant}", ""] if report.variant else []
+    lines += [f"**Automatická kontrola: {report.score} z {report.max_score} {of_word(report.max_score)}**", ""]
     sha7 = env.commit_sha[:7] or "?"
     commit = f"[`{sha7}`]({env.commit_url})" if env.commit_url else f"`{sha7}`"
     lines.append(f"Hodnocený commit {commit}, {format_cz(env.graded_at)}. Komentář se při každém dalším pushi přepíše aktuálním stavem.")
