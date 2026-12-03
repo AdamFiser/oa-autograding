@@ -43,13 +43,43 @@ nápověda, historie odevzdání).
 Typy kontrol: `python -m oa_autograding types`. Parametry každého typu jsou
 v docstringu modulu `oa_autograding/checks/*.py`.
 
+### Varianty (písemka)
+
+Každý žák dostane náhodnou, ale pevnou variantu podle názvu svého repa.
+Hodnotí se jen bloky jeho varianty a bloky bez `variant` (společné pro všechny);
+bloky ostatních variant se nezapočítají ani do maxima.
+
+```json
+{
+  "schema": "oa-autograding/checks/v1",
+  "title": "Písemka",
+  "variants": {"ids": ["A", "B", "C", "D"], "salt": "nahodny-retezec"},
+  "tasks": [
+    {"id": "var-a", "name": "Varianta A", "prefix": "A", "variant": "A", "file": "varianta_a.py", "checks": ["…"]},
+    {"id": "var-b", "name": "Varianta B", "prefix": "B", "variant": "B", "file": "varianta_b.py", "checks": ["…"]},
+    {"id": "spolecne", "name": "Společný blok", "prefix": "Z", "checks": ["…"]}
+  ]
+}
+```
+
+- Varianta = `ids[int(sha256(salt + repo.lower()).hexdigest(), 16) % len(ids)]`, kde
+  `repo` je název repa bez vlastníka. Stejný výpočet dělá `varianta.py` v šabloně
+  žáka — vzorec ani `salt` po zveřejnění neměnit.
+- Název repa se bere z `GITHUB_REPOSITORY`. Přednost (od nejvyšší): `oa-check check
+  --variant X`, `--repo-name NAZEV`, proměnná `OA_VARIANT=X`, `GITHUB_REPOSITORY`.
+- Nejde-li variantu určit (chybí název repa, neznámé id), skončí hodnocení
+  exit 2 jako chyba infrastruktury, ne nula bodů.
+- Release body začíná řádkem `Varianta: X`. Do `result.json` se varianta
+  nezapisuje (`classroom50/result/v1` další klíče v kořeni nepovoluje).
+
 ## Lokální ověření
 
 ```bash
 pip install git+https://github.com/adamfiser/oa-autograding@2026.12.1
 oa-check check --spec checks.json --repo cesta/k/repu
 ```
-Exit 0 = vše splněno, 1 = něco nesplněno, 2 = neplatný `checks.json`.
+Exit 0 = vše splněno, 1 = něco nesplněno, 2 = neplatný `checks.json` nebo nejde
+určit variantu (u cvičení s `variants` přidej `--variant X` nebo `--repo-name NAZEV`).
 
 ## Postup pro tvořitele zadání (vzoru cvičení)
 

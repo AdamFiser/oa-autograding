@@ -6,7 +6,7 @@ from pathlib import Path
 
 from oa_autograding.checks import base
 from oa_autograding.checks.base import CheckContext, CheckResult
-from oa_autograding.spec import Check, Spec, Task
+from oa_autograding.spec import Check, Spec, Task, VariantError
 
 
 @dataclass
@@ -46,6 +46,7 @@ class TaskReport:
 class GradeReport:
     spec: Spec
     tasks: list[TaskReport]
+    variant: str | None = None
 
     @property
     def score(self) -> int:
@@ -53,7 +54,7 @@ class GradeReport:
 
     @property
     def max_score(self) -> int:
-        return self.spec.max_points
+        return sum(t.max_score for t in self.tasks)
 
     @property
     def passed(self) -> bool:
@@ -64,13 +65,18 @@ class GradeReport:
         return [l for t in self.tasks for l in t.failed_labels]
 
 
-def grade(spec: Spec, repo_root: Path) -> GradeReport:
+def grade(spec: Spec, repo_root: Path, variant: str | None = None) -> GradeReport:
+    """S `variants` se hodnotí jen bloky dané varianty a bloky bez `variant`."""
+    if spec.variants is not None and variant not in spec.variants.ids:
+        raise VariantError(f"checks.json má varianty, chybí platná varianta (dostal jsem {variant!r})")
     reports: list[TaskReport] = []
     for task in spec.tasks:
+        if task.variant is not None and task.variant != variant:
+            continue
         outcomes = [_run_check(task, check, repo_root) for check in task.checks]
         missing = task.file if task.file is not None and not (repo_root / task.file).is_file() else None
         reports.append(TaskReport(task, outcomes, missing))
-    return GradeReport(spec, reports)
+    return GradeReport(spec, reports, variant if spec.variants else None)
 
 
 def _run_check(task: Task, check: Check, repo_root: Path) -> CheckOutcome:
