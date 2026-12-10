@@ -4,7 +4,8 @@ vypíše jako JSON na poslední řádek stdout. Neimportuje nic z oa_autograding
 
 Program žáka se vykoná po příkazech nejvyšší úrovně: když jeden spadne (např. výpis
 nad ještě neopravenými daty), ostatní — data, definice funkcí — se vykonají dál.
-Výstup programu i funkcí se zahazuje, `input()` dostane prázdný vstup."""
+Výstup programu i funkcí se zahazuje, `input()` dostane prázdný vstup — u funkce
+lze vstup zadat klíčem `stdin` případu."""
 from __future__ import annotations
 
 import ast
@@ -96,14 +97,22 @@ def _try_function(name: str, fn: Any, cases: list[dict[str, Any]]) -> dict[str, 
         for form_args, form_kw in forms:
             call_args, call_kw = copy.deepcopy(form_args), copy.deepcopy(form_kw)
             out = io.StringIO()
+            sys.stdin = io.StringIO(case.get("stdin", ""))  # vstup pro input() ve funkci
+            raises = case.get("raises")
             try:
                 with contextlib.redirect_stdout(out):
                     got = fn(*call_args, **call_kw)
             except Exception as e:  # noqa: BLE001
-                mismatch = {"error": f"{type(e).__name__}: {e}"}
-                continue
+                if not (raises and any(c.__name__ == raises for c in type(e).__mro__)):
+                    mismatch = {"error": f"{type(e).__name__}: {e}"}
+                    continue
+                got = None
+            else:
+                if raises:
+                    mismatch = {"got": show(got)}
+                    continue
             # Volitelně i výpis funkce (`stdout`) a stav argumentů po zavolání (`args_after`).
-            if not same(got, case["expected"]):
+            if not raises and not same(got, case["expected"]):
                 mismatch = {"got": show(got)}
             elif "stdout" in case and out.getvalue() != case["stdout"]:
                 mismatch = {"stdout": repr(out.getvalue())[:_REPR]}

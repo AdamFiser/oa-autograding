@@ -75,7 +75,7 @@ bloky ostatních variant se nezapočítají ani do maxima.
 ## Lokální ověření
 
 ```bash
-pip install git+https://github.com/adamfiser/oa-autograding@2026.12.1
+pip install git+https://github.com/adamfiser/oa-autograding@2026.12.2
 oa-check check --spec checks.json --repo cesta/k/repu
 ```
 Exit 0 = vše splněno, 1 = něco nesplněno, 2 = neplatný `checks.json` nebo nejde
@@ -284,7 +284,7 @@ pracují nad souborem z `file`:
 | Typ | Co ověří | Parametry |
 |---|---|---|
 | `py.eval` | hodnotu výrazu **včetně typu** (`"5"` ≠ `5`, `True` ≠ `1`; int/float zaměnitelné) | `expr`, `expected`, `timeout` |
-| `py.function` | že některá funkce ze souboru vrátí pro všechny vstupy očekávané hodnoty (název se neurčuje — hledá se chováním; slovník se zkusí předat i jako `f(**slovnik)`); případ může navíc chtít přesný výpis funkce (`stdout`) a stav pozičních argumentů po zavolání (`args_after`, pro funkce měnící předaný seznam). Případy běží za sebou nad toutéž funkcí, takže se projeví i past s měnitelnou výchozí hodnotou | `cases: [{"args": [...], "expected": …, "stdout": "…", "args_after": [...]}]`, `name`, `timeout` |
+| `py.function` | že některá funkce ze souboru vrátí pro všechny vstupy očekávané hodnoty (název se neurčuje — hledá se chováním; slovník se zkusí předat i jako `f(**slovnik)`); případ může navíc chtít přesný výpis funkce (`stdout`) a stav pozičních argumentů po zavolání (`args_after`, pro funkce měnící předaný seznam), vstup pro `input()` ve funkci (`stdin`) a místo `expected` vyvolanou výjimku (`raises`, název třídy, projde i potomek). Případy běží za sebou nad toutéž funkcí, takže se projeví i past s měnitelnou výchozí hodnotou | `cases: [{"args": [...], "expected": …, "stdout": "…", "args_after": [...], "stdin": "…", "raises": "ValueError"}]`, `name`, `timeout` |
 | `py.signature` | statickou analýzou, že funkce `name` (bez něj všechny funkce v souboru, aspoň jedna) mají typové anotace u všech parametrů i návratový typ, případně docstring | `name`, `annotations` (`true`), `docstring` (`false`) |
 | `py.uses` | statickou analýzou (AST), že kód používá aspoň jednu z konstrukcí | `any_of`: `for`, `while`, `def`, `fstring`, `comprehension`, `dict-lookup`, `in-collection`, `dict-get-default`, `default-param`, `sort-key`, `module-docstring`, `main-guard` |
 | `py.imports` | statickou analýzou importů: `import module`, s `alias` `import module as alias`, s `names` `from module import …` (s `alias` i alias jména); `from … import *` kdekoli v souboru kontrolu shodí | `module` (povinné), `names`, `alias` |

@@ -179,3 +179,27 @@ def test_imports_messages(repo):
     assert "from os import *" in check(repo, "py.imports", "from os import *\n", module="os").reason
     assert "`import statistics as stat`" in check(repo, "py.imports", "x = 1\n", module="statistics", alias="stat").reason
     assert "checks.json" in check(repo, "py.imports", "x = 1\n").reason
+
+
+def test_function_raises(repo):
+    cases = [{"args": [5], "expected": 5}, {"args": [-1], "raises": "ValueError"}]
+    src = "def over(x):\n    if x < 0:\n        raise ValueError('záporné')\n    return x\n"
+    assert check(repo, "py.function", src, cases=cases).passed
+    # Projde i potomek očekávané výjimky.
+    sub = "class Chyba(ValueError):\n    pass\n\ndef over(x):\n    if x < 0:\n        raise Chyba()\n    return x\n"
+    assert check(repo, "py.function", sub, cases=cases, name="over").passed
+    res = check(repo, "py.function", "def over(x):\n    return x\n", cases=cases)
+    assert not res.passed and "vrátila -1 (int)" in res.reason and "výjimka `ValueError`" in res.reason
+    res = check(repo, "py.function", "def over(x):\n    if x < 0:\n        raise TypeError('x')\n    return x\n", cases=cases)
+    assert not res.passed and "skončila chybou TypeError: x" in res.reason
+
+
+def test_function_stdin(repo):
+    cases = [{"args": ["Číslo: "], "stdin": "abc\n12.5\n10\n", "expected": 10}, {"args": ["Číslo: "], "stdin": "-7\n", "expected": -7}]
+    src = ("def nacti(vyzva):\n    while True:\n        try:\n            return int(input(vyzva))\n"
+           "        except ValueError:\n            print('Znovu')\n")
+    assert check(repo, "py.function", src, cases=cases).passed
+    res = check(repo, "py.function", "def nacti(vyzva):\n    input(vyzva)\n    return int(input(vyzva))\n", cases=cases)
+    assert not res.passed and "uživatel zadal ['abc', '12.5', '10']" in res.reason
+    res = check(repo, "py.function", "def nacti(vyzva):\n    while True:\n        x = input(vyzva)\n        if x == '0':\n            return 0\n", cases=cases)
+    assert not res.passed and "EOFError" in res.reason and "chtěla víc vstupů" in res.reason
