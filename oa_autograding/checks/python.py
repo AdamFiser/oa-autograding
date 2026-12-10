@@ -8,7 +8,8 @@
   když jedna funkce vrátí pro všechny vstupy očekávanou hodnotu. Jediný slovníkový
   argument se zkusí předat i jako pojmenované parametry (`f(**zakazka)`). Případ může
   navíc chtít přesný výpis funkce (`stdout`) a stav pozičních argumentů po zavolání
-  (`args_after`).
+  (`args_after`), podat vstup pro `input()` ve funkci (`stdin`, řádky oddělené `\n`) a místo
+  `expected` čekat výjimku (`raises`, název třídy; projde i potomek).
 - `py.signature`: `name` (volitelné; bez něj všechny funkce, aspoň jedna), `annotations`
   (`true`), `docstring` (`false`) — statická analýza, že funkce mají typové anotace
   parametrů i návratové hodnoty, případně docstring.
@@ -104,8 +105,14 @@ def py_function(ctx: CheckContext, p: dict[str, Any]) -> CheckResult:
                f"očekáváno {case['args_after']!r}")
     else:
         got = f"skončila chybou {best['error']}" if "error" in best else f"vrátila {best['got']}"
-        exp = f"{case['expected']!r} ({type(case['expected']).__name__})"
-        why = f"`{best['name']}` pro vstup {best['args']} {got}, očekáváno {exp}"
+        if "error" in best and best["error"].startswith("EOFError") and "stdin" in case:
+            got += " (chtěla víc vstupů, než kolik uživatel zadal)"
+        if case.get("raises"):
+            exp = f"výjimka `{case['raises']}`"
+        else:
+            exp = f"{case['expected']!r} ({type(case['expected']).__name__})"
+        stdin = f" a uživatel zadal {case['stdin'].splitlines()!r}" if "stdin" in case else ""
+        why = f"`{best['name']}` pro vstup {best['args']}{stdin} {got}, očekáváno {exp}"
     return CheckResult(False, f"Žádná funkce nevrátila pro všechny vstupy správný výsledek. Nejblíž: {why}.{_crash_note(res)}")
 
 
