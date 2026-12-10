@@ -1,0 +1,135 @@
+{
+  "schema": "oa-autograding/checks/v1",
+  "title": "Cvičení 12: Výjimky",
+  "tasks": [
+    {
+      "id": "vstup",
+      "name": "Opakované zadání čísla",
+      "prefix": "A",
+      "file": "vstup.py",
+      "checks": [
+        {"id": "cele-cislo", "description": "`nactiCeleCislo(vyzva)` se ptá znovu, dokud uživatel nezadá celé číslo, a číslo vrátí", "type": "py.function", "name": "nactiCeleCislo",
+         "cases": [
+           {"args": ["Zadej celé číslo: "], "stdin": "abc\n12.5\n10\n", "expected": 10},
+           {"args": ["Zadej celé číslo: "], "stdin": "-7\n", "expected": -7}
+         ],
+         "hint": "Spojte `while True` a `try`: `return int(input(vyzva))` v `try`, v `except ValueError:` vypište hlášku. Holé `except:` zachytí i konec vstupu a funkce se zacyklí (kapitola Opakované zadání vstupu)."},
+        {"id": "pocet-kusu", "description": "`nactiPocetKusu(vyzva)` vrátí jen kladné celé číslo, jinak se ptá znovu", "type": "py.function", "name": "nactiPocetKusu",
+         "cases": [
+           {"args": ["Počet kusů: "], "stdin": "dva\n-5\n0\n3\n", "expected": 3},
+           {"args": ["Počet kusů: "], "stdin": "1\n", "expected": 1}
+         ],
+         "hint": "Převod hlídá `try`/`except ValueError`, hodnotu zkontrolujte v bloku `else` podmínkou `if pocet > 0:` (kapitola Opakované zadání – jen kladný počet)."},
+        {"id": "anotace", "description": "Všechny funkce ve `vstup.py` mají typové anotace", "type": "py.signature",
+         "hint": "Parametr se zapisuje `nazev: typ` a za závorku patří návratový typ `-> typ` (kapitola Typové anotace)."}
+      ]
+    },
+    {
+      "id": "deleni",
+      "name": "Dělení",
+      "prefix": "B",
+      "file": "deleni.py",
+      "checks": [
+        {"id": "vysledek", "description": "`vydel(a, b)` vrátí text s výsledkem, celočíselným dělením a zbytkem", "type": "py.function", "name": "vydel",
+         "cases": [
+           {"args": ["6", "4"], "expected": "Výsledek 1.5, celé dělení 1, zbytek 2"},
+           {"args": ["7", "2"], "expected": "Výsledek 3.5, celé dělení 3, zbytek 1"}
+         ],
+         "hint": "Texty převeďte `int()`; výsledek složte f-stringem z operátorů `/`, `//` a `%`."},
+        {"id": "nula", "description": "`vydel(a, b)` při dělení nulou vrátí `\"Nulou dělit nelze\"`", "type": "py.function", "name": "vydel",
+         "cases": [
+           {"args": ["6", "0"], "expected": "Nulou dělit nelze"},
+           {"args": ["0", "0"], "expected": "Nulou dělit nelze"}
+         ],
+         "hint": "Dělení nulou vyvolá `ZeroDivisionError`, zachyťte ho vlastním blokem `except` (kapitola Více výjimek)."},
+        {"id": "neplatny", "description": "`vydel(a, b)` pro text, který není celé číslo, vrátí `\"Zadej celá čísla\"`", "type": "py.function", "name": "vydel",
+         "cases": [
+           {"args": ["šest", "4"], "expected": "Zadej celá čísla"},
+           {"args": ["6.5", "2"], "expected": "Zadej celá čísla"},
+           {"args": ["6", ""], "expected": "Zadej celá čísla"}
+         ],
+         "hint": "Neplatný převod `int()` vyvolá `ValueError`; každá výjimka má vlastní blok `except` (kapitola Více výjimek)."},
+        {"id": "anotace", "description": "Všechny funkce v `deleni.py` mají typové anotace", "type": "py.signature",
+         "hint": "Parametr se zapisuje `nazev: typ` a za závorku patří návratový typ `-> typ` (kapitola Typové anotace)."}
+      ]
+    },
+    {
+      "id": "vyhledani",
+      "name": "Slovník a seznam",
+      "prefix": "C",
+      "file": "vyhledani.py",
+      "checks": [
+        {"id": "preloz", "description": "`preloz(slovnik, slovo)` vrátí překlad, neznámé slovo ohlásí textem `Slovo '…' neznám`", "type": "py.function", "name": "preloz",
+         "cases": [
+           {"args": [{"dog": "pes", "cat": "kocka"}, "cat"], "expected": "kocka"},
+           {"args": [{"dog": "pes", "cat": "kocka"}, "rat"], "expected": "Slovo 'rat' neznám"},
+           {"args": [{}, "dog"], "expected": "Slovo 'dog' neznám"}
+         ],
+         "hint": "Chybějící klíč vyvolá `KeyError`; místo `try` stačí i podmínka `if slovo in slovnik:` (kapitola try, nebo if?)."},
+        {"id": "polozka", "description": "`polozka(seznam, index)` vrátí položku, neexistující index ohlásí textem `Položka … neexistuje`", "type": "py.function", "name": "polozka",
+         "cases": [
+           {"args": [["rohlik", "chleba", "mleko"], 1], "expected": "chleba"},
+           {"args": [["rohlik", "chleba", "mleko"], 5], "expected": "Položka 5 neexistuje"},
+           {"args": [["rohlik", "chleba", "mleko"], 3], "expected": "Položka 3 neexistuje"},
+           {"args": [[], 0], "expected": "Položka 0 neexistuje"}
+         ],
+         "hint": "Index mimo rozsah seznamu vyvolá `IndexError` (kapitola Nejčastější výjimky)."},
+        {"id": "anotace", "description": "Všechny funkce ve `vyhledani.py` mají typové anotace", "type": "py.signature",
+         "hint": "Parametr se zapisuje `nazev: typ` a za závorku patří návratový typ `-> typ` (kapitola Typové anotace). Slovník textů má typ `dict[str, str]`."}
+      ]
+    },
+    {
+      "id": "sleva",
+      "name": "Sleva",
+      "prefix": "D",
+      "file": "sleva.py",
+      "checks": [
+        {"id": "vypocet", "description": "`zlevni(cena, sleva)` vrátí cenu po slevě v procentech", "type": "py.function", "name": "zlevni",
+         "cases": [
+           {"args": [1000, 15], "expected": 850},
+           {"args": [1000, 0], "expected": 1000},
+           {"args": [1000, 100], "expected": 0},
+           {"args": [499.9, 10], "expected": 449.91}
+         ],
+         "hint": "Cena po slevě je `cena * (100 - sleva) / 100`."},
+        {"id": "sleva-mimo", "description": "`zlevni(cena, sleva)` při slevě mimo 0–100 % vyvolá `ValueError`", "type": "py.function", "name": "zlevni",
+         "cases": [
+           {"args": [1000, 150], "raises": "ValueError"},
+           {"args": [1000, -5], "raises": "ValueError"},
+           {"args": [1000, 101], "raises": "ValueError"}
+         ],
+         "hint": "Funkce chybu nevypisuje, ale vyvolá: `raise ValueError(\"…\")` pod podmínkou (kapitola Vyvolání výjimky – raise)."},
+        {"id": "zaporna-cena", "description": "`zlevni(cena, sleva)` při záporné ceně vyvolá `ValueError`", "type": "py.function", "name": "zlevni",
+         "cases": [
+           {"args": [-100, 10], "raises": "ValueError"},
+           {"args": [0, 10], "expected": 0}
+         ],
+         "hint": "Přidejte druhou podmínku s `raise ValueError(\"…\")`; nulová cena je ještě v pořádku."},
+        {"id": "popis", "description": "`popisSlevy(cena, sleva)` vrátí `Cena po slevě: … Kč` se dvěma desetinnými místy, při chybě `\"Neplatné zadání\"`", "type": "py.function", "name": "popisSlevy",
+         "cases": [
+           {"args": [1000, 15], "expected": "Cena po slevě: 850.00 Kč"},
+           {"args": [499.9, 10], "expected": "Cena po slevě: 449.91 Kč"},
+           {"args": [1000, 150], "expected": "Neplatné zadání"},
+           {"args": [-100, 10], "expected": "Neplatné zadání"}
+         ],
+         "hint": "Zavolejte `zlevni()` v bloku `try`, v `except ValueError:` vraťte chybový text; dvě desetinná místa dá `f\"{cena:.2f}\"`."},
+        {"id": "anotace", "description": "Všechny funkce v `sleva.py` mají typové anotace", "type": "py.signature",
+         "hint": "Parametr se zapisuje `nazev: typ` a za závorku patří návratový typ `-> typ` (kapitola Typové anotace)."}
+      ]
+    },
+    {
+      "id": "hra",
+      "name": "Hádání čísla",
+      "prefix": "E",
+      "file": "hra.py",
+      "checks": [
+        {"id": "nespadne", "description": "Hra nespadne na textu ani desetinném čísle a po zadání `-1` skončí", "type": "run",
+         "cmd": "python hra.py", "stdin": "abc\n12.5\n-1\n", "exit_code": 0, "expected": "Prohra",
+         "hint": "Převod `int(vstup)` dejte do `try`, v `except ValueError:` vypište hlášku a pokračujte `continue`."},
+        {"id": "hodnota", "description": "Hláška o neplatném vstupu ukáže hodnotu, kterou uživatel zadal", "type": "run",
+         "cmd": "python hra.py", "stdin": "abc\n12.5\n-1\n", "expected": "abc[\\s\\S]*12\\.5", "comparison": "regex",
+         "hint": "Zadanou hodnotu vložte do hlášky f-stringem, např. `f\"'{vstup}' …\"`."}
+      ]
+    }
+  ]
+}
